@@ -65,7 +65,15 @@ class Database:
         return await self.execute(sql, full_name, username, telegram_id, fetchrow=True)
 
     async def select_all_users(self):
-        sql = "SELECT * FROM Users"
+    # This generates a virtual column 'row_id' that counts 1, 2, 3...
+    # It orders them by the original database ID so the oldest users stay at the top.
+        sql = """
+            SELECT ROW_NUMBER() OVER (ORDER BY id) as row_id, 
+                full_name, 
+                username, 
+                telegram_id 
+            FROM Users
+            """
         return await self.execute(sql, fetch=True)
 
     async def select_user(self, **kwargs):
