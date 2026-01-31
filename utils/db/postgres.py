@@ -48,11 +48,24 @@ class Database:
         id SERIAL PRIMARY KEY,
         full_name VARCHAR(255) NOT NULL,
         username varchar(255) NULL,
-        telegram_id BIGINT NOT NULL UNIQUE
+        telegram_id BIGINT NOT NULL UNIQUE,
+        last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """
+    
+        
+        await self.execute(sql, execute=True)
+
+    async def create_table_activity_logs(self):
+        sql = """
+        CREATE TABLE IF NOT EXISTS ActivityLogs (
+        id SERIAL PRIMARY KEY,
+        action_type VARCHAR(50), -- e.g., 'message_sent'
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """
         await self.execute(sql, execute=True)
-
+    
     @staticmethod
     def format_args(sql, parameters: dict):
         sql += " AND ".join(
@@ -94,3 +107,25 @@ class Database:
 
     async def drop_users(self):
         await self.execute("DROP TABLE Users", execute=True)
+
+    async def get_stats(self):
+    # Total number of users
+        total_users = await self.execute("SELECT COUNT(*) FROM Users", fetchval=True)
+        # Count messages sent in the last 24 hours
+        total_messages_24h = await self.execute(
+            "SELECT COUNT(*) FROM ActivityLogs WHERE created_at > NOW() - INTERVAL '1 day'", 
+            fetchval=True
+        )
+
+        active_24h = await self.execute(
+            "SELECT COUNT(*) FROM Users WHERE last_seen > NOW() - INTERVAL '1 day'", 
+            fetchval=True
+        )
+        # Optional: Users who joined today (requires a 'created_at' column)
+        # If you don't have a timestamp column, we'll just show the total for now.
+        
+        return {
+            "total": total_users,
+            "messages_24h": total_messages_24h,
+            "active_24h": active_24h
+        }

@@ -4,7 +4,7 @@ from aiogram import Router, types, F
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-
+import time
 from loader import db, bot
 from states.test import AdminState
 from filters.admin import IsBotAdminFilter
@@ -18,7 +18,8 @@ def get_admin_dashboard():
     builder = InlineKeyboardBuilder()
     builder.row(types.InlineKeyboardButton(text="📊 All Users (Excel)", callback_data="admin_all_users"), 
                 types.InlineKeyboardButton(text="📢 Send Reklama", callback_data="admin_start_reklama"))
-    builder.row(types.InlineKeyboardButton(text="🧹 Clean Database", callback_data="admin_ask_clean"))
+    builder.row(types.InlineKeyboardButton(text="🧹 Clean Database", callback_data="admin_ask_clean"),
+                types.InlineKeyboardButton(text="Stats", callback_data="admin_stats"))
     return builder.as_markup()
 
 # --- ENTRY POINT ---
@@ -80,4 +81,21 @@ async def execute_clean_db(call: types.CallbackQuery):
 @router.callback_query(F.data == "admin_cancel", IsBotAdminFilter(ADMINS))
 async def cancel_admin_action(call: types.CallbackQuery):
     await call.message.edit_text("Amal bekor qilindi.")
+    await call.answer()
+
+
+@router.callback_query(F.data == "admin_stats", IsBotAdminFilter(ADMINS))
+async def show_stats(call: types.CallbackQuery):
+    stats = await db.get_stats()
+    
+    text = (
+        "📈 **Global Bot Statistics**\n\n"
+        f"👤 **Total Users:** `{stats['total']}`\n"
+        f"🟢 **Active in Last 24h:** `{stats['active_24h']}`\n"
+        f"💬 **Messages in Last 24h:** `{stats['messages_24h']}`\n"
+        f"🕒 **Server Time:** `{time.strftime('%H:%M:%S')}`\n\n"
+        "Keep growing! 🚀"
+    )
+    
+    await call.message.edit_text(text, reply_markup=get_admin_dashboard(), parse_mode="Markdown")
     await call.answer()
