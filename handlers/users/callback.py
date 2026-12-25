@@ -16,11 +16,11 @@ async def start_reply(callback: types.CallbackQuery, state: FSMContext):
     await callback.message.answer("✍️ Write your reply. It will be sent anonymously to the sender:")
     await callback.answer()
 
-@router.callback_query(F.data.startswith("who_"))
-async def who_is_this(callback: types.CallbackQuery):
-    # Standard anonymous bot logic: 
-    # Don't give away the ID, but maybe give a hint or a funny message.
-    await callback.answer(
-        "🕵️ It's a secret! This user prefers to remain anonymous.", 
-        show_alert=True
-    )
+# @router.callback_query(F.data.startswith("who_"))
+# async def who_is_this(callback: types.CallbackQuery):
+#     # Standard anonymous bot logic: 
+#     # Don't give away the ID, but maybe give a hint or a funny message.
+#     await callback.answer(
+#         "🕵️ It's a secret! This user prefers to remain anonymous.", 
+#         show_alert=True
+#     )

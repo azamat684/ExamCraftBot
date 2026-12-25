@@ -49,12 +49,16 @@ class Database:
         full_name VARCHAR(255) NOT NULL,
         username varchar(255) NULL,
         telegram_id BIGINT NOT NULL UNIQUE,
-        last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        is_banned BOOLEAN NOT NULL DEFAULT FALSE
         );
         """
-    
-        
+
         await self.execute(sql, execute=True)
+        await self.execute(
+            "ALTER TABLE Users ADD COLUMN IF NOT EXISTS is_banned BOOLEAN NOT NULL DEFAULT FALSE",
+            execute=True,
+        )
 
     async def create_table_activity_logs(self):
         sql = """
@@ -65,6 +69,7 @@ class Database:
         );
         """
         await self.execute(sql, execute=True)
+    
     
     @staticmethod
     def format_args(sql, parameters: dict):
@@ -129,3 +134,21 @@ class Database:
             "messages_24h": total_messages_24h,
             "active_24h": active_24h
         }
+
+    async def find_user(self, query: str):
+        """Find a user by Telegram ID or @username."""
+        if query.isdigit():
+            sql = "SELECT * FROM users WHERE telegram_id = $1"
+            return await self.execute(sql, int(query), fetchrow=True)
+        username = query.lstrip("@")
+        sql = "SELECT * FROM users WHERE LOWER(username) = LOWER($1)"
+        return await self.execute(sql, username, fetchrow=True)
+
+    async def set_ban_status(self, telegram_id: int, is_banned: bool):
+        sql = "UPDATE users SET is_banned = $1 WHERE telegram_id = $2"
+        return await self.execute(sql, is_banned, telegram_id, execute=True)
+
+    async def is_user_banned(self, telegram_id: int) -> bool:
+        sql = "SELECT is_banned FROM users WHERE telegram_id = $1"
+        result = await self.execute(sql, telegram_id, fetchval=True)
+        return bool(result)

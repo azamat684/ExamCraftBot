@@ -9,3 +9,8 @@ class AdminState(StatesGroup):
 
 class ChatStates(StatesGroup):
     writing_message = State()
+
+class AdminState(StatesGroup):
+    ask_ad_content = State()
+    find_user = State()
+    message_user = State()
